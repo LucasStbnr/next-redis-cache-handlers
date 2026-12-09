@@ -1,8 +1,14 @@
 name: Release
 
+# Manual only while the package is being bootstrapped (see CONTRIBUTING.md).
+# To release on every push to main, add:  push: { branches: [main] }
 on:
-  push:
-    branches: [main]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Compute the next version and release notes without publishing
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -38,6 +44,6 @@ jobs:
       - run: npm ci
       - run: npm audit signatures
       - run: npm run build
-      - run: npx semantic-release
+      - run: npx semantic-release ${{ inputs.dry_run && '--dry-run' || '' }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

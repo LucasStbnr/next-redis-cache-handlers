@@ -47,7 +47,7 @@ Common types: `feat`, `fix`, `perf`, `docs`, `test`, `refactor`, `build`, `ci`, 
 
 ## Releases
 
-Releases are fully automated by [semantic-release](https://github.com/semantic-release/semantic-release). Every push to `main` runs lint, typecheck, unit, integration and e2e tests, then semantic-release computes the next version from the commits since the last tag:
+Releases are made by [semantic-release](https://github.com/semantic-release/semantic-release) from the **Release** workflow. For now it is started manually (Actions → Release → Run workflow); the `dry_run` input, on by default, only prints the next version and release notes. Once npm publishing is set up, the workflow will run on every push to `main`. It runs lint, typecheck, unit, integration and e2e tests, then semantic-release computes the next version from the commits since the last tag:
 
 | Commit | Release | Example (from 0.4.2) |
 |---|---|---|
@@ -67,7 +67,8 @@ Note: semantic-release has no special 0.x rule. While the version is 0.x, a brea
    - a granular npm token with publish rights, stored as the `NPM_TOKEN` secret (add `NPM_TOKEN: ${{ secrets.NPM_TOKEN }}` to the semantic-release step), removed after step 3; or
    - a manual `npm publish --access public` of the first version, followed by its tag `vX.Y.Z` on the matching commit.
 3. On npmjs.com → package → Settings → Trusted publishing: GitHub Actions, repository `LucasStbnr/next-redis-cache-handlers`, workflow `release.yml`, and allow `npm publish` (new configurations only allow `npm stage publish` by default). Then set *Publishing access* to require 2FA and disallow tokens.
-4. If `main` is protected, allow GitHub Actions to push the release commit, or remove `@semantic-release/git` from `.releaserc.json`.
+4. Run the Release workflow with `dry_run` checked, then unchecked. To release on every push, add `push: { branches: [main] }` to the `on:` block of `.github/workflows/release.yml`.
+5. If `main` is protected, allow GitHub Actions to push the release commit, or remove `@semantic-release/git` from `.releaserc.json`.
 
 ## Code of conduct
 
