@@ -1,0 +1,74 @@
+# Contributing
+
+Thanks for helping! Bug reports with a reproduction, tests and documentation fixes are all welcome.
+
+## Setup
+
+Requirements: Node.js ≥ 20.9 (Node 24 recommended), Docker (the tests start Redis and Sentinel with Testcontainers).
+
+```sh
+git clone https://github.com/LucasStbnr/next-redis-cache-handlers.git
+cd next-redis-cache-handlers
+npm install          # also installs the commit-msg hook (simple-git-hooks)
+```
+
+| Command | What it does |
+|---|---|
+| `npm run lint` | ESLint |
+| `npm run typecheck` | `tsc --noEmit` on sources, tests and benchmark |
+| `npm run build` | Builds `dist/` (CJS + ESM + types) with tsup |
+| `npm test` | Unit and integration suites against a real Redis (Testcontainers) |
+| `npm run test:e2e` | Builds the package, then a real Next.js app started twice on one Redis |
+| `npm run bench` | Latency and Redis commands per operation |
+
+`REDIS_URL=redis://localhost:6379 npm test` reuses your own Redis instead of Docker (the Sentinel suite is then skipped). `MODEL_RUNS` and `PARITY_RUNS` make the property-based runs longer. See the README section *Development and tests* for the differential test against a legacy `@neshca/cache-handler` handler.
+
+## Tests
+
+The suite follows the [TanStack Oracles](https://tanstack.com/blog/introducing-tanstack-oracles) approach: drive the public API with random histories and compare each observation with a reference (an executable model of Next.js' cache in `test/support/oracle.ts`). A behaviour change should come with:
+
+- an oracle/model update if it changes what Next.js observes;
+- an integration test for Redis-specific behaviour (TTL, commands per operation, outages);
+- an e2e test if it depends on how Next.js calls the handlers.
+
+## Commits and pull requests
+
+Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/). The `commit-msg` hook and CI check them with commitlint.
+
+```
+<type>(<optional scope>): <summary>
+
+<optional body>
+
+<optional footer, e.g. BREAKING CHANGE: …>
+```
+
+Common types: `feat`, `fix`, `perf`, `docs`, `test`, `refactor`, `build`, `ci`, `chore`. Pull requests are squash-merged, so the PR title must also be a Conventional Commit.
+
+## Releases
+
+Releases are fully automated by [semantic-release](https://github.com/semantic-release/semantic-release). Every push to `main` runs lint, typecheck, unit, integration and e2e tests, then semantic-release computes the next version from the commits since the last tag:
+
+| Commit | Release | Example (from 0.4.2) |
+|---|---|---|
+| `fix: …`, `perf: …` | patch | 0.4.3 |
+| `feat: …` | minor | 0.5.0 |
+| `BREAKING CHANGE:` footer, or `!` after the type (`feat!: …`) | major | 1.0.0 |
+| `docs`, `test`, `refactor`, `build`, `ci`, `chore`, `style` | none | — |
+
+It then publishes to npm with provenance (trusted publishing, no token), creates the Git tag and the GitHub release, and commits `CHANGELOG.md` and `package.json` back to `main` (`chore(release): x.y.z [skip ci]`). The `version` in `package.json` is a placeholder (`0.0.0-development`) between releases; never edit it by hand.
+
+Note: semantic-release has no special 0.x rule. While the version is 0.x, a breaking change releases 1.0.0.
+
+### One-time setup (maintainer)
+
+1. Start the version line at 0.x: tag the first commit `v0.0.0` and push the tag (`git push origin v0.0.0`). Without a tag, the first release is 1.0.0.
+2. npm trusted publishing can only be configured for a package that already exists. Bootstrap the first release with either:
+   - a granular npm token with publish rights, stored as the `NPM_TOKEN` secret (add `NPM_TOKEN: ${{ secrets.NPM_TOKEN }}` to the semantic-release step), removed after step 3; or
+   - a manual `npm publish --access public` of the first version, followed by its tag `vX.Y.Z` on the matching commit.
+3. On npmjs.com → package → Settings → Trusted publishing: GitHub Actions, repository `LucasStbnr/next-redis-cache-handlers`, workflow `release.yml`, and allow `npm publish` (new configurations only allow `npm stage publish` by default). Then set *Publishing access* to require 2FA and disallow tokens.
+4. If `main` is protected, allow GitHub Actions to push the release commit, or remove `@semantic-release/git` from `.releaserc.json`.
+
+## Code of conduct
+
+This project follows the [Code of Conduct](CODE_OF_CONDUCT.md).
