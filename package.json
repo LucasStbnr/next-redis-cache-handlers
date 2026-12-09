@@ -119,6 +119,11 @@
     "typescript-eslint": "^8.75.0",
     "vitest": "^5.1.2"
   },
+  "overrides": {
+    "archiver-utils": {
+      "glob": "^14.0.6"
+    }
+  },
   "simple-git-hooks": {
     "commit-msg": "npx --no -- commitlint --edit \"$1\""
   }
