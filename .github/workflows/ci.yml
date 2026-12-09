@@ -52,7 +52,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node: [20, 22, 24]
+        # Testcontainers (dev only) depends on undici 8, which needs Node >= 22.19.
+        # Node 20 is covered by test-node20 below.
+        node: [22, 24]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -62,6 +64,29 @@ jobs:
       - run: npm ci
       # Redis and Sentinel are started with Testcontainers (Docker is available
       # on ubuntu-latest), so the Sentinel and outage suites run too.
+      - run: npm test
+
+  test-node20:
+    # The package supports Node >= 20.9 like Next.js 16. Testcontainers cannot
+    # load on Node 20, so this job uses a Redis service instead (the Sentinel
+    # suite is skipped here and runs on Node 22/24).
+    name: Unit + integration (Node 20, Redis service)
+    runs-on: ubuntu-latest
+    services:
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 2s --health-timeout 2s --health-retries 15
+    env:
+      REDIS_URL: redis://localhost:6379
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
       - run: npm test
 
   e2e:

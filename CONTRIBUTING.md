@@ -4,7 +4,7 @@ Thanks for helping! Bug reports with a reproduction, tests and documentation fix
 
 ## Setup
 
-Requirements: Node.js ≥ 20.9 (Node 24 recommended), Docker (the tests start Redis and Sentinel with Testcontainers).
+Requirements: Node.js ≥ 22.19 (Node 24 recommended) and Docker: the tests start Redis and Sentinel with Testcontainers, which needs Node 22.19+. The published package itself supports Node ≥ 20.9, like Next.js 16; on Node 20, run the tests with `REDIS_URL` (see below), as CI does.
 
 ```sh
 git clone https://github.com/LucasStbnr/next-redis-cache-handlers.git
