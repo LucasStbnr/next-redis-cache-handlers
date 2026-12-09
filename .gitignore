@@ -1,0 +1,8 @@
+node_modules
+dist
+.tmp
+*.tgz
+coverage
+.next
+test/e2e/app/.next*
+test/e2e/app/next-env.d.ts
