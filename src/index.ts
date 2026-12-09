@@ -2,6 +2,7 @@ export { createIncrementalCacheHandler, RedisIncrementalCache } from './incremen
 export type { IncrementalCacheHandlerOptions, RedisCacheHandlerClass } from './incremental';
 export { createUseCacheHandler } from './use-cache';
 export type { UseCacheHandlerOptions } from './use-cache';
+export type { LruOptions } from './lru';
 export {
   createRedisClient,
   ensureReady,
