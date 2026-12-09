@@ -17,19 +17,8 @@ Both handlers share one ioredis client per process and one distributed tag state
 
 > Status: pre-release (`0.x`), not published yet. Versions are computed from commit messages by semantic-release (see [CONTRIBUTING](CONTRIBUTING.md)).
 
-## Why a new library (fork vs. from scratch)
-
-| Option | Covers `cacheHandlers` (`'use cache'`)? | Verdict |
-|---|---|---|
-| Fork `@neshca/cache-handler` | No (built for the legacy `cacheHandler` only) | Unmaintained; its `get`/`set` shape and versioned-tag model don't map to `get`/`set`/`refreshTags`/`getExpiration`/`updateTags`. A fork would mean rewriting the core while inheriting its debt. |
-| Fork `@fortedigital/nextjs-cache-handler` (3.4.0) | No (its README states `cacheHandlers` and `'use cache'` are not supported yet) | Maintained, but the missing part is precisely what we need. Adding it would be a large upstream change with no control over release timing; contributing upstream remains possible later. |
-| Reuse `Facilitra/next-cache-handler` | Yes, `'use cache'` only | Small single-URL handler that silently falls back to process memory; no Sentinel/Cluster options, no legacy `cacheHandler`, no shared tag state between the two caches. Too narrow to fork. |
-| Official `cache-handler-redis` example (vercel/next.js) | Yes | A reference, not a package: no timeouts, no outage handling, no tests. Used as the starting point for the contract. |
-| **From scratch, TypeScript, following the Next.js `cacheHandlers` docs** | Yes | **Chosen.** Small surface, contract-first design, and room for the lessons from production (fail-fast timeouts, `enableOfflineQueue: false`, TTL from `expire`, shared tag timestamps, no double write) and for oracle/model-based tests. |
-
 ## Contents
 
-- [Why a new library (fork vs. from scratch)](#why-a-new-library-fork-vs-from-scratch)
 - [Installation](#installation)
 - [Next.js configuration](#nextjs-configuration)
 - [Configuration reference](#configuration-reference)
@@ -48,13 +37,7 @@ Both handlers share one ioredis client per process and one distributed tag state
 npm install next-redis-cache-handlers ioredis
 ```
 
-Requirements: Next.js ≥ 16, Node.js ≥ 20.9, ioredis 5.x (≥ 5.4) and Redis ≥ 6.2 (the library uses Lua scripts with `EVALSHA` and `TIME`).
-
-Only **ioredis 5.x** is supported for now. ioredis 6 will be added once these performance regressions are fixed in a release:
-
-- [redis/ioredis#2205](https://github.com/redis/ioredis/issues/2205): loading ioredis 6.0.0 slows down string operations in the whole process (fixed in 6.1.0).
-- [redis/ioredis#2328](https://github.com/redis/ioredis/issues/2328): the 6.x RESP decoder uses about 4.5× more CPU than v5 (fixed on `main`, not released in 6.1.1).
-- [redis/ioredis#2314](https://github.com/redis/ioredis/issues/2314): with large values read concurrently, the V8 heap grows about 2× more than with v5 (open).
+Requirements: Next.js ≥ 16, Node.js ≥ 20.9, ioredis 5.x ≥ 5.4 ([why not 6](docs/decisions/0001-ioredis-5-only.md)) and Redis ≥ 6.2 (the library uses Lua scripts with `EVALSHA` and `TIME`).
 
 ## Next.js configuration
 
