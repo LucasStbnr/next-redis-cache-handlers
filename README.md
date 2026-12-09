@@ -48,7 +48,13 @@ Both handlers share one ioredis client per process and one distributed tag state
 npm install next-redis-cache-handlers ioredis
 ```
 
-Requirements: Next.js ≥ 16, Node.js ≥ 20.9, ioredis 5 and Redis ≥ 6.2 (the library uses Lua scripts with `EVALSHA` and `TIME`).
+Requirements: Next.js ≥ 16, Node.js ≥ 20.9, ioredis 5.x (≥ 5.4) and Redis ≥ 6.2 (the library uses Lua scripts with `EVALSHA` and `TIME`).
+
+Only **ioredis 5.x** is supported for now. ioredis 6 will be added once these performance regressions are fixed in a release:
+
+- [redis/ioredis#2205](https://github.com/redis/ioredis/issues/2205): loading ioredis 6.0.0 slows down string operations in the whole process (fixed in 6.1.0).
+- [redis/ioredis#2328](https://github.com/redis/ioredis/issues/2328): the 6.x RESP decoder uses about 4.5× more CPU than v5 (fixed on `main`, not released in 6.1.1).
+- [redis/ioredis#2314](https://github.com/redis/ioredis/issues/2314): with large values read concurrently, the V8 heap grows about 2× more than with v5 (open).
 
 ## Next.js configuration
 
