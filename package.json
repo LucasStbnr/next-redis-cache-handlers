@@ -1,0 +1,128 @@
+{
+  "name": "next-redis-cache-handlers",
+  "version": "0.0.0-development",
+  "description": "Redis cache handlers for Next.js 16: cacheHandler (ISR, fetch, unstable_cache, revalidateTag/Path) and cacheHandlers ('use cache', 'use cache: remote'). Redis, Sentinel and Cluster via ioredis.",
+  "keywords": [
+    "nextjs",
+    "next",
+    "redis",
+    "cache",
+    "cacheHandler",
+    "cacheHandlers",
+    "use cache",
+    "isr",
+    "ioredis",
+    "sentinel",
+    "cluster"
+  ],
+  "homepage": "https://github.com/LucasStbnr/next-redis-cache-handlers#readme",
+  "bugs": {
+    "url": "https://github.com/LucasStbnr/next-redis-cache-handlers/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LucasStbnr/next-redis-cache-handlers.git"
+  },
+  "license": "MIT",
+  "author": "Lucas Stoebner <stoebnerl@gmail.com>",
+  "type": "commonjs",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./incremental": {
+      "import": {
+        "types": "./dist/incremental.d.mts",
+        "default": "./dist/incremental.mjs"
+      },
+      "require": {
+        "types": "./dist/incremental.d.ts",
+        "default": "./dist/incremental.cjs"
+      }
+    },
+    "./use-cache": {
+      "import": {
+        "types": "./dist/use-cache.d.mts",
+        "default": "./dist/use-cache.mjs"
+      },
+      "require": {
+        "types": "./dist/use-cache.d.ts",
+        "default": "./dist/use-cache.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=20.9"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run --project unit --project integration",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
+    "test:e2e": "npm run build && vitest run --project e2e",
+    "bench": "node bench/run.mjs",
+    "prepare": "simple-git-hooks",
+    "prepublishOnly": "npm run build"
+  },
+  "peerDependencies": {
+    "ioredis": "^5.4.0 || ^6.0.0",
+    "next": ">=16.0.0"
+  },
+  "peerDependenciesMeta": {
+    "next": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@eslint/js": "^10.0.1",
+    "@semantic-release/changelog": "^7.0.0",
+    "@semantic-release/commit-analyzer": "^13.0.1",
+    "@semantic-release/git": "^11.0.1",
+    "@semantic-release/github": "^12.0.11",
+    "@semantic-release/npm": "^13.2.0",
+    "@semantic-release/release-notes-generator": "^14.1.1",
+    "@types/node": "^22.20.7",
+    "cluster-key-slot": "^1.1.2",
+    "conventional-changelog-conventionalcommits": "^10.4.1",
+    "eslint": "^10.16.0",
+    "fast-check": "^4.11.0",
+    "ioredis": "^5.11.1",
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "semantic-release": "^25.0.9",
+    "simple-git-hooks": "^2.14.0",
+    "testcontainers": "^12.2.2",
+    "tsup": "^8.5.1",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^4.1.12"
+  },
+  "simple-git-hooks": {
+    "commit-msg": "npx --no -- commitlint --edit \"$1\""
+  }
+}
