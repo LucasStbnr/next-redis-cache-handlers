@@ -56,7 +56,7 @@ Releases are made by [semantic-release](https://github.com/semantic-release/sema
 | `BREAKING CHANGE:` footer, or `!` after the type (`feat!: …`) | major | 1.0.0 |
 | `docs`, `test`, `refactor`, `build`, `ci`, `chore`, `style` | none | — |
 
-It then publishes to npm with provenance (trusted publishing, no token), creates the Git tag and the GitHub release, and commits `CHANGELOG.md` and `package.json` back to `main` (`chore(release): x.y.z [skip ci]`). The `version` in `package.json` is a placeholder (`0.0.0-development`) between releases; never edit it by hand.
+It then publishes to npm with provenance (trusted publishing, no token), creates the Git tag and the GitHub release. CI never pushes commits: release notes live in [GitHub Releases](https://github.com/LucasStbnr/next-redis-cache-handlers/releases), which is the changelog, and the `version` in `package.json` stays a placeholder (`0.0.0-development`) in the repository; the published package gets the real version. Never edit it by hand.
 
 Note: semantic-release has no special 0.x rule. While the version is 0.x, a breaking change releases 1.0.0.
 
@@ -68,7 +68,6 @@ Note: semantic-release has no special 0.x rule. While the version is 0.x, a brea
    - a manual `npm publish --access public` of the first version, followed by its tag `vX.Y.Z` on the matching commit.
 3. On npmjs.com → package → Settings → Trusted publishing: GitHub Actions, repository `LucasStbnr/next-redis-cache-handlers`, workflow `release.yml`, and allow `npm publish` (new configurations only allow `npm stage publish` by default). Then set *Publishing access* to require 2FA and disallow tokens.
 4. Run the Release workflow with `dry_run` checked, then unchecked. To release on every push, add `push: { branches: [main] }` to the `on:` block of `.github/workflows/release.yml`.
-5. If `main` is protected, allow GitHub Actions to push the release commit, or remove `@semantic-release/git` from `.releaserc.json`.
 
 ## Code of conduct
 
