@@ -66,15 +66,24 @@ export function uniqueTags(...lists: Array<readonly string[] | undefined>): stri
 
 export type Logger = Pick<Console, 'warn' | 'error'> & { debug?: (...args: unknown[]) => void };
 
+/**
+ * Default clock: wall-clock milliseconds read through `performance`, like Next.js's own cache handlers.
+ * With `cacheComponents`, Next.js treats `Date.now()`/`new Date()` inside a prerender as unstable IO and
+ * aborts the prerender; cache handlers run inside it, so they must not read the time through `Date`.
+ */
+export function performanceNow(): number {
+  return performance.timeOrigin + performance.now();
+}
+
 /** Logs at most one message per `key` every `intervalMs` to avoid log storms during outages. */
-export function createThrottledLogger(logger: Logger | false | undefined, intervalMs = 30_000) {
+export function createThrottledLogger(logger: Logger | false | undefined, now: () => number = performanceNow, intervalMs = 30_000) {
   const last = new Map<string, number>();
   return (key: string, message: string, error?: unknown) => {
     if (!logger) return;
-    const now = Date.now();
+    const time = now();
     const previous = last.get(key) ?? 0;
-    if (now - previous < intervalMs) return;
-    last.set(key, now);
+    if (time - previous < intervalMs) return;
+    last.set(key, time);
     logger.warn(`[next-redis-cache-handlers] ${message}`, error instanceof Error ? error.message : error ?? '');
   };
 }

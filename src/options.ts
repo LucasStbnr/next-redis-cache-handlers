@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { getSharedRedisClient, redisConnectionFromEnv, type RedisClient, type RedisConnectionOptions } from './client';
 import type { Compression } from './codec';
-import { createThrottledLogger, ONE_YEAR_SECONDS, type Logger } from './helpers';
+import { createThrottledLogger, ONE_YEAR_SECONDS, performanceNow, type Logger } from './helpers';
 import { getTagStore, type TagStore } from './tag-store';
 
 export interface CommonOptions {
@@ -36,7 +36,7 @@ export interface CommonOptions {
   enableDuringBuild?: boolean;
   /** Logger for (throttled) warnings. `false` silences everything. Default `console`. */
   logger?: Logger | false;
-  /** Clock, for tests. Default `Date.now`. */
+  /** Clock in epoch milliseconds. Default `performance.timeOrigin + performance.now()` (see README, Clocks). */
   now?: () => number;
 }
 
@@ -93,7 +93,8 @@ function readBuildId(serverDistDir: string | undefined): string | undefined {
 
 export function resolveCommon(options: CommonOptions, serverDistDir?: string): ResolvedCommon {
   const logger = options.logger === undefined ? console : options.logger;
-  const log = createThrottledLogger(logger);
+  const now = options.now ?? performanceNow;
+  const log = createThrottledLogger(logger, now);
   const keyPrefix = options.keyPrefix ?? '';
   const timeoutMs = options.timeoutMs ?? 500;
   const maxTtlSeconds = Math.max(1, Math.floor(options.maxTtlSeconds ?? ONE_YEAR_SECONDS));
@@ -133,7 +134,7 @@ export function resolveCommon(options: CommonOptions, serverDistDir?: string): R
     maxTtlSeconds,
     compression: options.compression ?? 'none',
     compressionThreshold: options.compressionThreshold ?? 1024,
-    now: options.now ?? Date.now,
+    now,
     log,
     tags,
   };

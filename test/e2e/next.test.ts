@@ -1,5 +1,6 @@
 import { type ChildProcess, spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
@@ -16,6 +17,7 @@ const appDir = path.join(__dirname, 'app');
 const root = path.resolve(__dirname, '../..');
 const nextBin = path.join(root, 'node_modules/next/dist/bin/next');
 const distDir = `.next-e2e`;
+const probeFile = path.join(tmpdir(), `next-redis-cache-handlers-probe-${process.pid}.log`);
 
 function run(args: string[], env: NodeJS.ProcessEnv): ChildProcess {
   return spawn(process.execPath, [nextBin, ...args], { cwd: appDir, env: { ...process.env, ...env, E2E_DIST_DIR: distDir }, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -63,7 +65,9 @@ describe('Next.js app on 2 instances sharing Redis', () => {
       NEXT_REDIS_CACHE_PREFIX: uniquePrefix('e2e'),
       E2E_UPSTREAM_URL: `http://127.0.0.1:${(upstream.address() as AddressInfo).port}/`,
       NEXT_TELEMETRY_DISABLED: '1',
+      E2E_PROBE_FILE: probeFile,
     };
+    rmSync(probeFile, { force: true });
     const build = run(['build'], env);
     const buildLog = output(build);
     const code = await new Promise((resolve) => build.on('exit', resolve));
@@ -77,6 +81,7 @@ describe('Next.js app on 2 instances sharing Redis', () => {
   }, 300_000);
 
   afterAll(async () => {
+    rmSync(probeFile, { force: true });
     for (const i of instances) i.child.kill();
     await new Promise((resolve) => upstream?.close(resolve));
   });
@@ -101,6 +106,16 @@ describe('Next.js app on 2 instances sharing Redis', () => {
     const query = profile ? `tag=${tag}&profile=${profile}` : `tag=${tag}`;
     expect((await fetch(`${instances[inst]!.url}/api/revalidate?${query}`, { method: 'POST' })).status).toBe(200);
   };
+
+  // Under cacheComponents, reading the clock through `Date` inside a prerender aborts it.
+  // The handlers run inside prerenders (`next build` and runtime revalidation).
+  it('handlers never abort a prerender', async () => {
+    const aborted = existsSync(probeFile) ? readFileSync(probeFile, 'utf8').trim() : '';
+    expect(aborted).toBe('');
+    for (const route of ['/prerendered', '/prerendered-fetch']) {
+      expect((await fetch(`${instances[0]!.url}${route}`)).status).toBe(200);
+    }
+  });
 
   it('cacheHandler: fetch data cache is shared and revalidateTag reaches the other instance', async () => {
     const first = await get(0, '/api/fetch');
