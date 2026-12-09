@@ -66,7 +66,7 @@ Note: semantic-release has no special 0.x rule. While the version is 0.x, a brea
 
 1. Start the version line at 0.x: tag the first commit `v0.0.0` and push the tag (`git push origin v0.0.0`). Without a tag, the first release is 1.0.0.
 2. npm trusted publishing can only be configured for a package that already exists. Bootstrap the first release with either:
-   - a granular npm token with publish rights, stored as the `NPM_TOKEN` secret (add `NPM_TOKEN: ${{ secrets.NPM_TOKEN }}` to the semantic-release step), removed after step 3; or
+   - a granular npm token with publish rights, stored as the `NPM_TOKEN` secret of the `release` environment (the workflow already passes it to semantic-release), deleted after step 3; or
    - a manual `npm publish --access public` of the first version, followed by its tag `vX.Y.Z` on the matching commit.
 3. On npmjs.com → package → Settings → Trusted publishing: GitHub Actions, repository `LucasStbnr/next-redis-cache-handlers`, workflow `release.yml`, and allow `npm publish` (new configurations only allow `npm stage publish` by default). Then set *Publishing access* to require 2FA and disallow tokens.
 4. Run the Release workflow with `dry_run` checked, then unchecked. To release on every push, add `push: { branches: [main] }` to the `on:` block of `.github/workflows/release.yml`.
