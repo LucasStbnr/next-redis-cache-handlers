@@ -47,7 +47,7 @@ Common types: `feat`, `fix`, `perf`, `docs`, `test`, `refactor`, `build`, `ci`, 
 
 ## Releases
 
-Releases are made by [semantic-release](https://github.com/semantic-release/semantic-release) from the **Release** workflow. For now it is started manually (Actions → Release → Run workflow); the `dry_run` input, on by default, only prints the next version and release notes. Once npm publishing is set up, the workflow will run on every push to `main`. It runs lint, typecheck, unit, integration and e2e tests, then semantic-release computes the next version from the commits since the last tag:
+Releases are made by [semantic-release](https://github.com/semantic-release/semantic-release) from the **Release** workflow. It runs after the CI workflow succeeds on a push to `main` (the same lint, typecheck, unit, integration and e2e jobs as pull requests), and can be started manually (Actions → Release → Run workflow), where the `dry_run` input, on by default, only prints the next version and release notes. Each release waits for approval on the `release` environment. semantic-release computes the next version from the commits since the last tag:
 
 | Commit | Release | Example (from 0.4.2) |
 |---|---|---|
@@ -62,14 +62,14 @@ The release tooling (semantic-release and its plugins) has its own `release/pack
 
 Note: semantic-release has no special 0.x rule. While the version is 0.x, a breaking change releases 1.0.0.
 
-### One-time setup (maintainer)
+### Release guard
 
-1. Start the version line at 0.x: tag the first commit `v0.0.0` and push the tag (`git push origin v0.0.0`). Without a tag, the first release is 1.0.0.
-2. npm trusted publishing can only be configured for a package that already exists. Bootstrap the first release with either:
-   - a granular npm token with publish rights, stored as the `NPM_TOKEN` secret of the `release` environment (the workflow already passes it to semantic-release), deleted after step 3; or
-   - a manual `npm publish --access public` of the first version, followed by its tag `vX.Y.Z` on the matching commit.
-3. On npmjs.com → package → Settings → Trusted publishing: GitHub Actions, repository `LucasStbnr/next-redis-cache-handlers`, workflow `release.yml`, and allow `npm publish` (new configurations only allow `npm stage publish` by default). Then set *Publishing access* to require 2FA and disallow tokens.
-4. Run the Release workflow with `dry_run` checked, then unchecked. To release on every push, add `push: { branches: [main] }` to the `on:` block of `.github/workflows/release.yml`.
+Before asking for approval, the `Release guard` job checks that the latest `v*` tag reachable from `main` matches the npm `latest` version, and that `main` has not moved since CI ran. Otherwise nothing is released. The release job checks out the commit CI tested; if `main` moves before the approval, semantic-release refuses to release it and the newer push releases instead. Tags are created with the workflow's `GITHUB_TOKEN`: the `release-tags` ruleset allows creating `v*` tags but not moving or deleting them. This keeps CI from re-releasing a version published by hand, and stops automatic releases after a failed one (tag pushed, npm publish failed) until a maintainer fixes it.
+
+### Prerequisites (maintainer)
+
+1. The first version (0.1.0) was published by hand and tagged `v0.1.0` on its published commit (`npm view next-redis-cache-handlers@0.1.0 gitHead`). Automatic releases start from that tag.
+2. On npmjs.com → package → Settings → Trusted publishing: GitHub Actions, repository `LucasStbnr/next-redis-cache-handlers`, workflow `release.yml`, environment `release`, and allow `npm publish`. Then set *Publishing access* to require 2FA and disallow tokens. The workflow publishes with OIDC and provenance only; there is no npm token.
 
 ## Code of conduct
 

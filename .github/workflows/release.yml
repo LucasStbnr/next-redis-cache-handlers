@@ -1,8 +1,13 @@
 name: Release
 
-# Manual only while the package is being bootstrapped (see CONTRIBUTING.md).
-# To release on every push to main, add:  push: { branches: [main] }
+# Runs after CI succeeds on a push to main, and manually (dry run by default).
+# Nothing is released until the guard job finds the latest v* tag matching the
+# npm `latest` version (see CONTRIBUTING.md, Releases).
 on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       dry_run:
@@ -18,12 +23,52 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # The push to main already ran CI; a manual run tests the selected ref.
   ci:
+    if: github.event_name == 'workflow_dispatch'
     uses: ./.github/workflows/ci.yml
+
+  guard:
+    name: Release guard
+    needs: ci
+    if: >-
+      always() && (
+        (github.event_name == 'workflow_dispatch' && needs.ci.result == 'success') ||
+        (github.event_name == 'workflow_run' &&
+         github.event.workflow_run.conclusion == 'success' &&
+         github.event.workflow_run.event == 'push' &&
+         github.event.workflow_run.head_repository.full_name == github.repository)
+      )
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: check
+        env:
+          TESTED_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          ready=true
+          if [ "$(git rev-parse HEAD)" != "$TESTED_SHA" ]; then
+            echo "::notice::main moved past $TESTED_SHA; the newer push releases instead."
+            ready=false
+          fi
+          name=$(node -p 'require("./package.json").name')
+          published=$(npm view "$name" dist-tags.latest 2>/dev/null || true)
+          tag=$(git tag --list 'v[0-9]*' --merged HEAD --sort=-v:refname | head -n 1)
+          if [ -z "$published" ] || [ "$tag" != "v$published" ]; then
+            echo "::warning::Latest tag '${tag:-none}' does not match npm latest '${published:-none}': release skipped."
+            ready=false
+          fi
+          echo "ready=$ready" >> "$GITHUB_OUTPUT"
 
   release:
     name: semantic-release
-    needs: ci
+    needs: guard
+    if: needs.guard.outputs.ready == 'true'
     runs-on: ubuntu-latest
     # Protection rules (reviewers, branch restrictions) are set on the
     # `release` environment in the repository settings.
@@ -34,8 +79,12 @@ jobs:
       pull-requests: write # comments on released pull requests
       id-token: write # npm trusted publishing (OIDC) and provenance
     steps:
+      # Release exactly the commit CI tested. If main moved meanwhile,
+      # semantic-release stops ("local branch is behind the remote") and the
+      # newer push releases instead.
       - uses: actions/checkout@v7
         with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v7
@@ -57,6 +106,3 @@ jobs:
       - run: release/node_modules/.bin/semantic-release ${{ inputs.dry_run && '--dry-run' || '' }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Only for the first release, before npm trusted publishing can be
-          # configured. When the secret is unset, OIDC trusted publishing is used.
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
