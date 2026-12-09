@@ -86,6 +86,17 @@ describe('Next.js app on 2 instances sharing Redis', () => {
     expect(res.status, instances[inst]!.log()).toBe(200);
     return ((await res.json()) as { value: string }).value;
   };
+  // In a route handler, Next.js runs revalidateTag after the response is sent
+  // (pendingWaitUntil), so other instances see it shortly after, not immediately.
+  const changed = async (inst: number, route: string, previous: string) => {
+    const deadline = Date.now() + 10_000;
+    let value = await get(inst, route);
+    while (value === previous && Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 50));
+      value = await get(inst, route);
+    }
+    return value;
+  };
   const revalidate = async (inst: number, tag: string, profile?: string) => {
     const query = profile ? `tag=${tag}&profile=${profile}` : `tag=${tag}`;
     expect((await fetch(`${instances[inst]!.url}/api/revalidate?${query}`, { method: 'POST' })).status).toBe(200);
@@ -98,7 +109,7 @@ describe('Next.js app on 2 instances sharing Redis', () => {
     expect(upstreamHits).toBe(hits);
 
     await revalidate(0, 'upstream');
-    const second = await get(1, '/api/fetch');
+    const second = await changed(1, '/api/fetch', first);
     expect(second).not.toBe(first);
     expect(await get(0, '/api/fetch')).toBe(second);
   });
@@ -113,7 +124,7 @@ describe('Next.js app on 2 instances sharing Redis', () => {
       expect(await get(0, route)).toBe(first);
 
       await revalidate(1, tag);
-      const second = await get(0, route);
+      const second = await changed(0, route, first);
       expect(second).not.toBe(first);
       expect(await get(1, route)).toBe(second);
     });
@@ -123,12 +134,7 @@ describe('Next.js app on 2 instances sharing Redis', () => {
     const first = await get(0, '/api/remote');
     await revalidate(0, 'remote-tag', 'max');
     // Stale-while-revalidate: the stale value may still be served while refreshing.
-    const deadline = Date.now() + 10_000;
-    let value = await get(1, '/api/remote');
-    while (value === first && Date.now() < deadline) {
-      await new Promise((r) => setTimeout(r, 100));
-      value = await get(1, '/api/remote');
-    }
+    const value = await changed(1, '/api/remote', first);
     expect(value).not.toBe(first);
     expect(await get(0, '/api/remote')).toBe(value);
   });
