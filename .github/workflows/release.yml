@@ -25,6 +25,9 @@ jobs:
     name: semantic-release
     needs: ci
     runs-on: ubuntu-latest
+    # Protection rules (reviewers, branch restrictions) are set on the
+    # `release` environment in the repository settings.
+    environment: release
     permissions:
       contents: write # tags and GitHub releases
       issues: write # comments on released issues
