@@ -73,9 +73,9 @@ describe('TTL of entries (parity with @neshca lifespan)', () => {
   it('tag records have a TTL and old tags are garbage collected', async () => {
     const prefix = uniquePrefix('tag-gc');
     const store = new TagStore({ client: redis, keyPrefix: prefix, timeoutMs: 1000, retentionMs: 300, syncIntervalMs: 0, log: () => {} });
-    await store.update(['old'], undefined);
+    await store.update(['old'], undefined, Date.now());
     await new Promise((r) => setTimeout(r, 400));
-    await store.update(['new'], { expire: 0 });
+    await store.update(['new'], { expire: 0 }, Date.now());
     const keys = await redis.keys(`${prefix}tags:*`);
     expect(keys).toHaveLength(3);
     for (const key of keys) {

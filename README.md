@@ -141,6 +141,7 @@ Options common to both handlers:
 | `enableDuringBuild` | `false` | Use Redis during `next build` (by default the build runs without Redis, like `@neshca`) |
 | `disabled` | `false` | In-memory only |
 | `logger` | `console` | `{ warn }`, or `false`. Warnings are throttled, at most one per kind every 30 s |
+| `now` | `performance.timeOrigin + performance.now()` | Clock in epoch milliseconds, used for timestamps, TTLs and log throttling. Must not read `Date` (see Clocks below) |
 
 `createIncrementalCacheHandler` only:
 
@@ -211,6 +212,7 @@ Each guarantee is checked by the test suite against a real Redis:
 ## Limits and known differences
 
 - **Clocks.** Entry ages use the instances' clocks; tag invalidation times are written by the caller's clock. Keep the servers in sync with NTP. A skew of S ms can make an entry written just before an invalidation look written after it, or the other way round.
+- **No `Date` in the handlers.** With `cacheComponents`, Next.js treats `Date.now()` and `new Date()` inside a prerender as unstable input and aborts that prerender ("unstable value `Date.now()` while prerendering"). The handlers run inside prerenders, so the default clock is `performance.timeOrigin + performance.now()`, the clock Next.js's own cache handlers use. It is anchored to the wall clock when the process starts and then follows the monotonic clock: NTP slewing is followed, but a later step of the system clock (manual change, VM resume) is not, until the process restarts. A custom `now` must not use `Date` either.
 - **Last write wins.** Two instances regenerating the same key concurrently both write; the last one stays. This is the same as `@neshca`. There is no distributed lock, so a stampede on a cold key costs one render per instance, not one per request.
 - **`revalidateTag` in a route handler is applied after the response.** Next.js runs the invalidations of a route handler in the background (`waitUntil`), after the response is sent, so a request sent right after it may still get the old entry for a few milliseconds, on any instance. Server actions and `updateTag` wait for the invalidation before responding.
 - **Replay after an outage.** An invalidation replayed after an outage carries its original time. If another instance has meanwhile invalidated the same tag with a later time, the later one is kept for `stale`/`expired` (max/min merge). Invalidations emitted while Redis is down only reach the other instances after Redis comes back.

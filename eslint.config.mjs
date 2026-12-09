@@ -11,4 +11,6 @@ export default tseslint.config(
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
     },
   },
+  // Handler wrappers loaded by Next.js with require().
+  { files: ['test/e2e/app/*.cjs'], rules: { '@typescript-eslint/no-require-imports': 'off' } },
 );

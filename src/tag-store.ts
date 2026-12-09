@@ -174,7 +174,7 @@ export class TagStore {
   }
 
   /** Pulls tag changes from Redis. Never throws; on failure local knowledge is kept. */
-  sync(now = Date.now()): Promise<void> {
+  sync(now: number): Promise<void> {
     const client = this.options.client;
     if (!client) return Promise.resolve();
     if (this.inflightSync) return this.inflightSync;
@@ -215,7 +215,7 @@ export class TagStore {
    * into a single round trip. Rejects if Redis could not be updated; the update
    * is then kept and replayed when Redis is reachable again.
    */
-  update(tags: readonly string[], durations: TagDurations | undefined, now = Date.now()): Promise<void> {
+  update(tags: readonly string[], durations: TagDurations | undefined, now: number): Promise<void> {
     for (const tag of tags) {
       const update: TagUpdate = durations
         ? { stale: now, ...(durations.expire !== undefined ? { expired: now + durations.expire * 1000 } : {}) }
