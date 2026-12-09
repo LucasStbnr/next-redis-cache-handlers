@@ -25,6 +25,21 @@ updates:
         update-types: ['version-update:semver-major']
       - dependency-name: ioredis
         update-types: ['version-update:semver-major']
+  # Release tooling, installed only by the Release workflow (see CONTRIBUTING).
+  - package-ecosystem: npm
+    directory: /release
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
+    groups:
+      release-tooling:
+        patterns: ['*']
+    ignore:
+      # Must match the conventional-changelog-writer major bundled by
+      # @semantic-release/release-notes-generator.
+      - dependency-name: conventional-changelog-conventionalcommits
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule:

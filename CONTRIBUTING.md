@@ -58,6 +58,8 @@ Releases are made by [semantic-release](https://github.com/semantic-release/sema
 
 It then publishes to npm with provenance (trusted publishing, no token), creates the Git tag and the GitHub release. CI never pushes commits: release notes live in [GitHub Releases](https://github.com/LucasStbnr/next-redis-cache-handlers/releases), which is the changelog, and the `version` in `package.json` stays a placeholder (`0.0.0-development`) in the repository; the published package gets the real version. Never edit it by hand.
 
+The release tooling (semantic-release and its plugins) is declared with exact versions in `release/package.json`, without a lockfile, and installed only by the Release workflow. It is kept out of the root lockfile because the `npm` package it depends on bundles `tar`, `glob` and `minimatch`: bundled dependencies cannot be overridden, so Dependabot security updates for them always fail. Dependabot still bumps the pinned versions in `release/`. To try it locally: `npm install --prefix release`, then `release/node_modules/.bin/semantic-release --dry-run --no-ci`.
+
 Note: semantic-release has no special 0.x rule. While the version is 0.x, a breaking change releases 1.0.0.
 
 ### One-time setup (maintainer)
