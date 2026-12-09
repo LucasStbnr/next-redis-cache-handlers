@@ -111,7 +111,7 @@
     "next": "^16.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "semantic-release": "^25.0.9",
+    "semantic-release": "^26.0.1",
     "simple-git-hooks": "^2.14.0",
     "testcontainers": "^12.2.2",
     "tsup": "^8.5.1",
