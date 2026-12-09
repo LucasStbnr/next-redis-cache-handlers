@@ -15,7 +15,7 @@ Both handlers share one ioredis client per process and one distributed tag state
 - Binary encoding with optional gzip/brotli compression. No base64 or JSON inflation of RSC payloads.
 - Tested against a real Redis: model-based tests with an oracle, several instances, outages and partitions, Sentinel, and a differential test against a legacy `@neshca/cache-handler` 1.9 setup.
 
-> Status: pre-release (`0.x`), not published yet. Versions are computed from commit messages by semantic-release (see [CONTRIBUTING](CONTRIBUTING.md)).
+> Status: pre-release (`0.x`). Versions are computed from commit messages by semantic-release (see [CONTRIBUTING](CONTRIBUTING.md)).
 
 ## Contents
 
