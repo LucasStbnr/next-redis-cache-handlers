@@ -57,3 +57,6 @@ jobs:
       - run: release/node_modules/.bin/semantic-release ${{ inputs.dry_run && '--dry-run' || '' }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Only for the first release, before npm trusted publishing can be
+          # configured. When the secret is unset, OIDC trusted publishing is used.
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
