@@ -44,15 +44,15 @@ jobs:
           cache: npm
           cache-dependency-path: |
             package-lock.json
-            release/package.json
+            release/package-lock.json
       # Trusted publishing needs npm >= 11.5.1.
       - run: npm install -g npm@latest
       - run: npm ci
       - run: npm audit signatures
       - run: npm run build
-      # Release tooling lives in release/, outside the root lockfile: the npm
-      # package bundles tar, glob and minimatch, which Dependabot cannot patch.
-      - run: npm install --prefix release --no-audit --no-fund --ignore-scripts
+      # Release tooling has its own lockfile in release/, kept apart from the
+      # library's dev dependencies (see CONTRIBUTING.md, Releases).
+      - run: npm ci --prefix release --no-audit --no-fund --ignore-scripts
       - run: npm audit signatures --prefix release
       - run: release/node_modules/.bin/semantic-release ${{ inputs.dry_run && '--dry-run' || '' }}
         env:
