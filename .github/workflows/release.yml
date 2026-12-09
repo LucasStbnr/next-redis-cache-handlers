@@ -68,7 +68,12 @@ jobs:
   release:
     name: semantic-release
     needs: guard
-    if: needs.guard.outputs.ready == 'true'
+    # `ci` is skipped on workflow_run, and the implicit success() also checks
+    # that skipped ancestor, so the guard result must be checked explicitly.
+    if: >-
+      !cancelled() &&
+      needs.guard.result == 'success' &&
+      needs.guard.outputs.ready == 'true'
     runs-on: ubuntu-latest
     # Protection rules (reviewers, branch restrictions) are set on the
     # `release` environment in the repository settings.
