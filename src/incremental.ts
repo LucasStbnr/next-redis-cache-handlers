@@ -210,7 +210,8 @@ export class RedisIncrementalCache {
     if (!client) return;
     try {
       await ensureReady(client, timeoutMs);
-      const ttlMs = Math.max(1, Math.min(expiresAtMs - now, maxTtlSeconds * 1000));
+      // `now` can be fractional (default `performance` clock) and Redis only accepts an integer `PX`.
+      const ttlMs = Math.max(1, Math.min(Math.ceil(expiresAtMs - now), maxTtlSeconds * 1000));
       await promiseWithTimeout(client.set(this.redisKey(key), data, 'PX', ttlMs), timeoutMs);
     } catch (error) {
       log('set', 'Redis write failed (entry kept in the in-memory fallback)', error);

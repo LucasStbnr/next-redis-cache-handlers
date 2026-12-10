@@ -70,6 +70,24 @@ describe('TTL of entries (parity with @neshca lifespan)', () => {
     expect(ttl).toBeLessThanOrEqual(290_000);
   });
 
+  // Redis rejects a non-integer `PX`; the default clock (`performance`) is fractional.
+  it('writes an integer TTL to Redis when the clock is fractional', async () => {
+    const prefix = uniquePrefix('ttl-fraction');
+    const now = Date.now() + 0.25;
+    const { isr, uc } = createInstance(redis, prefix, new Clock(now));
+    await isr.set('/route-cache/app_page/h/p', pageValue('P', []), { cacheControl: { revalidate: 60, expire: 31_536_000 } });
+    await isr.set('f', fetchValue('F', 60), { fetchCache: true, tags: [], revalidate: 60 });
+    await uc.set('u', Promise.resolve(useCacheEntry('U', [], now - 0.5, 60, 300)));
+    const Default = createIncrementalCacheHandler({ redis, keyPrefix: prefix, logger: false });
+    await new Default({}).set('d', fetchValue('D', 60), { fetchCache: true, tags: [], revalidate: 60 });
+    for (const key of ['/route-cache/app_page/h/p', 'f', 'uc:u', 'd']) {
+      const ttl = await redis.pttl(`${prefix}${key}`);
+      expect(ttl, key).toBeGreaterThan(0);
+    }
+    expect(await redis.pttl(`${prefix}/route-cache/app_page/h/p`)).toBeLessThanOrEqual(61_000);
+    expect(await redis.pttl(`${prefix}uc:u`)).toBeLessThanOrEqual(300_000);
+  });
+
   it('tag records have a TTL and old tags are garbage collected', async () => {
     const prefix = uniquePrefix('tag-gc');
     const store = new TagStore({ client: redis, keyPrefix: prefix, timeoutMs: 1000, retentionMs: 300, syncIntervalMs: 0, log: () => {} });
